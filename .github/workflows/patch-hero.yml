@@ -1,0 +1,44 @@
+name: patch-hero
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+      - name: apply
+        run: |
+          cat > /tmp/apply.py <<'PYEOF'
+          def sub(p,pairs):
+              s=open(p).read()
+              for a,b,n in pairs:
+                  assert s.count(a)==n,(p,a[:40],s.count(a))
+                  s=s.replace(a,b)
+              open(p,'w').write(s)
+          sub('hero/index.html',[
+          ("wk.style.left=(o.x/100*W-sz/2)+'px';","if(window._px!==undefined&&Math.abs(o.x-window._px)>0.02)window._fl=o.x<window._px;window._px=o.x;wk.style.transform=window._fl?'scaleX(-1)':'none';wk.style.left=(o.x/100*W-sz/2)+'px';",1),
+          ("{l:3.4,t:71,w:20.5,h:27}","{l:5,t:71.8,w:17.4,h:21.2}",1),
+          ("#piece .pout{","#piece .pimg,#hole div{clip-path:inset(0 round 18px)!important}#piece .pout{display:none}#piece::after{content:'';position:absolute;inset:0;border:4px solid #fff;border-radius:18px;pointer-events:none}\n#piece .pout{",1),
+          ("#piece .lt{position:absolute;left:50%;bottom:6%;","#piece .lt{position:absolute;left:50%;bottom:-34px;",1),
+          (".hero{position:relative;padding-top:clamp(120px,15vw,230px)}",".hero{position:relative;padding-top:clamp(140px,17.5vw,260px)}",1),
+          ("top:calc(clamp(120px,15vw,230px) - 40px)","top:calc(clamp(140px,17.5vw,260px) - 40px)",1),
+          ])
+          sub('assets/index-a18fd37e.js',[
+          ('f.jsx("header",{className:"max-w-6xl mx-auto px-4 md:px-8"','f.jsx("header",{className:`${"work"===e?"max-w-[1360px]":"max-w-6xl"} mx-auto px-4 md:px-8`',1),
+          ('className:"relative left-1/2 -translate-x-1/2 w-screen pt-24 lg:pt-28"','className:"relative w-full pt-24 lg:pt-28"',1),
+          ('className:"max-w-[1360px] mx-auto px-4 md:px-8 pt-8 md:pt-10"','className:"pt-8 md:pt-10"',1),
+          ])
+          PYEOF
+          git config user.name ellen-creator
+          git config user.email ellen-creator@users.noreply.github.com
+          python3 /tmp/apply.py
+          git commit -am "Fix walker direction, lodge clipping, hero margins"
+          git push origin HEAD:master
+          git fetch origin main
+          git checkout -B main origin/main
+          python3 /tmp/apply.py
+          git commit -am "Fix walker direction, lodge clipping, hero margins"
+          git push origin main
