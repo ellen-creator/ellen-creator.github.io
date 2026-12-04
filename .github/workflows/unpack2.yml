@@ -1,0 +1,32 @@
+name: unpack2
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/unpack2.yml']
+permissions:
+  contents: write
+jobs:
+  u:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Unpack site update bundles and publish to both site branches
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          for z in *-upd-*.zip; do unzip -o "$z"; done
+          rm -f *-upd-*.zip
+          rm -f assets/index-8f8bdebb.css assets/index-def9e23c.js images/.DS_Store images/projects/.DS_Store
+          git add -A
+          git commit -m "Update portfolio site: photo hero, two demo videos, case pages" || true
+          git push origin main
+          git checkout -b pub origin/master
+          git rm -rq .
+          git checkout main -- .
+          rm -rf .github
+          git add -A
+          git commit -m "Publish: photo hero, LUMI and Vori demo videos, six case pages"
+          git push origin HEAD:master
