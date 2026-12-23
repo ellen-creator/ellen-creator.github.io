@@ -27,7 +27,7 @@ h1{font-family:"Playfair Display",Georgia,serif;font-weight:700;font-size:clamp(
 @keyframes ping{0%{box-shadow:0 0 0 0 rgba(255,255,255,.9)}100%{box-shadow:0 0 0 22px rgba(255,255,255,0)}}
 .card{background:var(--paper);width:var(--w,150px);box-shadow:0 10px 30px rgba(20,25,40,.28);padding:6px 6px 8px;transition:box-shadow .25s}
 .pk.done:hover .card{box-shadow:0 18px 40px rgba(20,25,40,.4);transform:translateY(-6px) rotate(-.6deg)}
-.card img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top}
+.card img,.card .lumi-cover{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top}
 .card small{display:block;font-size:8.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--coral);margin:6px 2px 1px;font-weight:700}
 .card b{display:block;font:700 12px/1.2 "Playfair Display",Georgia,serif;margin:0 2px}
 .card.lead b{font-size:16px}
@@ -120,13 +120,15 @@ h1{font-family:"Playfair Display",Georgia,serif;font-weight:700;font-size:clamp(
 .ovB .x{position:fixed}
 @media(max-width:700px){.pageB .f,.news .row{grid-template-columns:1fr}}
 .fullcase{display:inline-block;margin:18px 0 30px;padding:12px 22px;background:#5f7057;color:#fff;font:700 14px sans-serif;letter-spacing:.06em;border-radius:8px;text-decoration:none}.fullcase:hover{background:#4c5a46}
+
+.card .lumi-cover,.card img[src$="lumi-cover-poster.jpg"]{background:#0d122d;object-fit:contain;object-position:center;pointer-events:none}
 </style><style>
 .sw{display:none!important}
 .card{background:#fbf8f0;border:1px solid #d8ccb0;border-radius:3px;padding:.55vw .55vw .6vw;position:relative;transform:rotate(var(--r,-1.5deg));box-shadow:0 .7vw 1.4vw rgba(20,25,40,.45)}
 .card:before{content:"";position:absolute;left:50%;top:-.45vw;width:.9vw;height:.9vw;margin-left:-.45vw;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8f80,#c8362a 55%,#8a1f16);box-shadow:0 .2vw .3vw rgba(0,0,0,.4);z-index:2}
 .pk:nth-child(odd) .card{--r:1.6deg}.pk:nth-child(even) .card{--r:-1.8deg}
-.card img{aspect-ratio:4/3;object-position:top}
-.card.lead img{aspect-ratio:16/11}
+.card img,.card .lumi-cover{aspect-ratio:4/3;object-position:top}
+.card.lead img,.card.lead .lumi-cover{aspect-ratio:16/11}
 .card small{font-size:max(8px,.56vw);letter-spacing:.1em;margin:.5vw .1vw .1vw}
 .card b{font-size:max(11px,.92vw);line-height:1.2;margin:0 .1vw;font-style:italic}
 .card.lead b{font-size:max(15px,1.4vw)}.card.lead small{font-size:max(9px,.7vw)}
@@ -151,10 +153,24 @@ const c=document.getElementById('cards'),ph=document.querySelector('.ph'),wk=doc
 let reveal='portal',lod='2',lv='A',started=0,raf=0;
 const topPad=()=>parseFloat(getComputedStyle(c).top);
 function build(){c.innerHTML='';D.forEach((p,i)=>{const a=document.createElement('a');a.className='pk';a.dataset.i=i;a.style.setProperty('--w',p.w+'vw');a.style.setProperty('--h',p.h+'px');
- a.innerHTML=`<div class="card ${p.lead?'lead':''}"><img src="${p.img}"><small>${p.n} · ${p.tag} · ${p.year}</small><b>${p.title}</b></div><div class="line"></div>`;
+ const isLumi=p.id==='lumi-redesign';
+ const canAnimate=!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const media=isLumi&&canAnimate
+  ? '<video class="lumi-cover" src="/images/projects/lumi-cover-preview.mp4" poster="/images/projects/lumi-cover-poster.jpg" aria-hidden="true" muted playsinline autoplay preload="metadata"></video>'
+  : `<img src="${isLumi?'/images/projects/lumi-cover-poster.jpg':p.img}">`;
+ a.innerHTML=`<div class="card ${p.lead?'lead':''}">${media}<small>${p.n} · ${p.tag} · ${p.year}</small><b>${p.title}</b></div><div class="line"></div>`;
  a.onclick=e=>open(i,e);a.classList.add('on','done');c.appendChild(a)});const sg=document.createElement('div');sg.className='sign';sg.id='sign2021';sg.innerHTML='<b>2021</b> · Internal operations dashboard<br>data architecture &amp; dashboard design';c.appendChild(sg);place()}
 function place(){const H=ph.clientHeight,W=ph.clientWidth;
- document.querySelectorAll('.pk').forEach((a,i)=>{a.style.left=D[i].x+'%';a.style.top=(D[i].y/100*H)+'px'});const sgn=document.getElementById('sign2021');if(sgn){sgn.style.left='72%';sgn.style.top=(92/100*H)+'px'}
+ document.querySelectorAll('.pk').forEach((a,i)=>{const p=D[i];a.style.left=p.x+'%';a.style.top=(p.y/100*H)+'px';
+  if(p.id!=='lumi-redesign')return;
+  a.style.setProperty('--h',p.h+'px');
+  const frame=window.frameElement,title=frame?.parentElement?.querySelector('h2');
+  if(!title)return;
+  const card=a.querySelector('.card'),titleBox=title.getBoundingClientRect(),frameBox=frame.getBoundingClientRect(),cardSlot=a.getBoundingClientRect();
+  if(frameBox.left+cardSlot.left>=titleBox.right+12||frameBox.left+cardSlot.right<=titleBox.left-12)return;
+  const clearance=Math.max(0,Math.ceil(titleBox.bottom+20-(frameBox.top+cardSlot.top)));
+  if(clearance)a.style.setProperty('--h',Math.max(20,p.h-clearance)+'px');
+ });const sgn=document.getElementById('sign2021');if(sgn){sgn.style.left='72%';sgn.style.top=(92/100*H)+'px'}
  const sz=Math.max(34,W*0.036);wk.style.width=wk.style.height=sz+'px';
  const L=lv==='A'?{l:3.2,t:74.3,w:19.8,h:21.6}:{l:7.8,t:84.6,w:10.7,h:11.6};
  lodge.style.width=W*L.w/100+'px';lodge.style.height=H*L.h/100+'px';lodge.style.left=L.l/100*W+'px';lodge.style.top=topPad()+L.t/100*H+'px';
@@ -184,6 +200,7 @@ function runWalk(){cancelAnimationFrame(raf); const pts=route();const stops=[];p
  raf=requestAnimationFrame(f)}
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{lv=b.dataset.v;document.querySelectorAll('[data-v]').forEach(x=>x.classList.toggle('on',x===b));const pz=document.getElementById('pz');pz.innerHTML='';place();runWalk()});
 build();runWalk();addEventListener('resize',place);
+window.frameElement?.ownerDocument.fonts?.ready.then(place);
 
 function caseHTML(p,i){const k=CS.find(x=>x.id===p.id);if(!k)return `<div class="top"><div class="k">${p.n} · ${p.tag} · ${p.year}</div><h3>${p.sub}</h3></div>`;
  const e=t=>t?`<p>${t}</p>`:'';const g=a=>(a&&a.length)?`<div class="gal">${a.map(x=>`<img src="${x}" draggable="false">`).join('')}</div>`:'';
